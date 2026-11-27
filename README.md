@@ -43,13 +43,9 @@ python sakil_banner.py
 ## Autostart
 
 `install.sh` nijei `~/.bashrc` te autostart line add kore dey. Notun kono Termux
-session khullei last deya name + number diye banner show korbe.
-
-Manual add korte chaile:
-
-```bash
-echo '[ -t 1 ] && python ~/Termux-bener-/sakil_banner.py --startup' >> ~/.bashrc
-```
+session khullei matrix rain + shine sweep animation soho last deya name + number
+er banner show korbe. Manual add korar dorkar nai — bar bar add korle banner
+duibar chalbe.
 
 Autostart bondho korte chaile:
 
