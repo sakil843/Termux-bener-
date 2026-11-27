@@ -26,6 +26,9 @@ SYMBOLS = ["⚡", "🔥", "💀", "👑", "🚀", "⭐", "🎯", "🌀", "💎",
 
 FONTS = [
     ("isometric1", None),
+    ("larry3d", None),
+    ("3-d", None),
+    ("doom", None),
     ("big", "big"),
     ("ansi_shadow", "smshadow"),
     ("small_slant", "smslant"),
@@ -104,7 +107,7 @@ def big_text(text):
     line = " ".join(text)
     return f"\n{line}\n" + "=" * len(line) + "\n"
 
-def gradient_art(art, hue_start, hue_end, offset=0.0, sat=1.0, val=1.0):
+def gradient_art(art, hue_start, hue_end, offset=0.0, shine=None):
     lines = art.rstrip("\n").split("\n")
     height = max(1, len(lines) - 1)
     width = max(1, max((len(ln) for ln in lines), default=1) - 1)
@@ -117,9 +120,29 @@ def gradient_art(art, hue_start, hue_end, offset=0.0, sat=1.0, val=1.0):
                 continue
             t = 0.7 * (x / width) + 0.3 * (y / height)
             hue = (hue_start + (hue_end - hue_start) * t + offset) % 1.0
-            buf.append(rgb(hue, sat, val) + ch)
+            sat = 1.0
+            if shine is not None:
+                dist = abs(x - shine)
+                if dist < 7:
+                    sat = 0.15 + 0.85 * (dist / 7.0)
+            buf.append(rgb(hue, sat, 1.0) + ch)
         out.append(BOLD + "".join(buf) + RESET)
     return "\n".join(out)
+
+def art_width(art):
+    return max((len(ln) for ln in art.rstrip("\n").split("\n")), default=1)
+
+def animate_title(art, hue, frames=20, delay=0.06, label=None, symbol="⚡"):
+    width = art_width(art)
+    for i in range(frames):
+        clear()
+        print()
+        shine = (i / max(1, frames - 1)) * (width + 14) - 7
+        print(gradient_art(art, hue, hue + 0.45, offset=i * 0.03, shine=shine))
+        if label:
+            width_now = min(60, term_width())
+            print((rgb(hue + 0.5) + f"{symbol} {label} {symbol}" + RESET).center(width_now))
+        time.sleep(delay)
 
 def matrix_rain(loops=15):
     clear()
@@ -135,12 +158,7 @@ def matrix_rain(loops=15):
 def neon_title(name, number):
     d = design_for(number)
     art = big_text(name)
-    for i in range(10):
-        clear()
-        print()
-        print(gradient_art(art, d["hue"], d["hue"] + 0.45, offset=i * 0.05))
-        print((d["accent"] + f"{d['symbol']} SYSTEM ACTIVATED {d['symbol']}" + RESET).center(60))
-        time.sleep(0.12)
+    animate_title(art, d["hue"], frames=24, delay=0.06, label="SYSTEM ACTIVATED", symbol=d["symbol"])
 
 def save_last(name, number):
     data = f"{name}\n{number}\n"
@@ -164,12 +182,13 @@ def load_last():
             continue
     return "SAKIL", 7
 
-def brand_title():
+def brand_title(animate=True):
     art = big_text("SAKIL")
-    plain = art.rstrip("\n").split("\n")
-    w = max((len(ln) for ln in plain), default=30)
-    w = min(w, max(12, term_width() - 2))
+    w = min(art_width(art), max(12, term_width() - 2))
     bar = "═" * w
+    if animate:
+        animate_title(art, 0.50, frames=10, delay=0.05,
+                      label="SAKIL BANNER TOOL · TERMUX EDITION", symbol="⚡")
     print(rgb(0.52) + BOLD + bar + RESET)
     print(gradient_art(art, 0.50, 0.92))
     print(rgb(0.80) + BOLD + bar + RESET)
@@ -180,7 +199,7 @@ def show_banner(name, number, save=True):
     d = design_for(number)
     art = big_text(name)
     num_art = big_text(str(number))
-    border = d["border"] * 56
+    border = d["border"] * min(56, max(20, term_width() - 2))
 
     clear()
     print(gradient_art(art, d["hue"], d["hue"] + 0.45))
@@ -233,7 +252,10 @@ def interactive():
 
 def startup():
     name, number = load_last()
-    matrix_rain(loops=4)
+    d = design_for(number)
+    matrix_rain(loops=8)
+    art = big_text(name)
+    animate_title(art, d["hue"], frames=14, delay=0.05, label="SAKIL BANNER TOOL", symbol=d["symbol"])
     show_banner(name, number, save=False)
 
 def main():
