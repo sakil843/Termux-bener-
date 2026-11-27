@@ -5,6 +5,7 @@ import time
 import random
 import datetime
 import colorsys
+import shutil
 
 SAVE_DIR = "/sdcard/SAKIL_Banners"
 LAST_FILES = [
@@ -23,6 +24,19 @@ RED = "\033[91m"
 BORDERS = ["═", "─", "━", "▬", "◆", "★", "✦", "❖", "⬢", "⌁"]
 SYMBOLS = ["⚡", "🔥", "💀", "👑", "🚀", "⭐", "🎯", "🌀", "💎", "🛡️"]
 
+FONTS = [
+    ("isometric1", None),
+    ("big", "big"),
+    ("ansi_shadow", "smshadow"),
+    ("small_slant", "smslant"),
+]
+
+def term_width():
+    try:
+        return shutil.get_terminal_size((80, 24)).columns
+    except Exception:
+        return 80
+
 def clear():
     os.system("clear")
 
@@ -34,35 +48,82 @@ def design_for(number):
     n = max(1, min(100, int(number)))
     hue = (n - 1) * 0.036
     return {
+        "hue": hue,
         "main": rgb(hue),
         "accent": rgb(hue + 0.5),
         "border": BORDERS[(n - 1) % len(BORDERS)],
         "symbol": SYMBOLS[((n - 1) // len(BORDERS)) % len(SYMBOLS)],
     }
 
+def _fit(art, limit):
+    lines = [ln.rstrip() for ln in art.rstrip("\n").split("\n")]
+    width = max((len(ln) for ln in lines), default=0)
+    if width and width <= limit:
+        return "\n".join(lines) + "\n"
+    return None
+
 def big_text(text):
     text = str(text).upper()
+    limit = max(16, term_width() - 2)
+
+    pyfiglet = None
     try:
-        import pyfiglet
-        return pyfiglet.figlet_format(text, font="ansi_shadow")
+        import pyfiglet as _pyfiglet
+        pyfiglet = _pyfiglet
     except Exception:
         pass
+
+    if pyfiglet is not None:
+        for pf_font, _ in FONTS:
+            try:
+                fitted = _fit(pyfiglet.figlet_format(text, font=pf_font), limit)
+            except Exception:
+                fitted = None
+            if fitted:
+                return fitted
+
     try:
         import subprocess
-        out = subprocess.run(
-            ["figlet", "-f", "ANSI Shadow", text],
-            capture_output=True, text=True, timeout=5,
-        )
-        if out.returncode == 0 and out.stdout.strip():
-            return out.stdout
+        for _, fl_font in FONTS:
+            if not fl_font:
+                continue
+            try:
+                out = subprocess.run(
+                    ["figlet", "-f", fl_font, text],
+                    capture_output=True, text=True, timeout=5,
+                )
+            except Exception:
+                continue
+            if out.returncode == 0 and out.stdout.strip():
+                fitted = _fit(out.stdout, limit)
+                if fitted:
+                    return fitted
     except Exception:
         pass
+
     line = " ".join(text)
     return f"\n{line}\n" + "=" * len(line) + "\n"
 
+def gradient_art(art, hue_start, hue_end, offset=0.0, sat=1.0, val=1.0):
+    lines = art.rstrip("\n").split("\n")
+    height = max(1, len(lines) - 1)
+    width = max(1, max((len(ln) for ln in lines), default=1) - 1)
+    out = []
+    for y, line in enumerate(lines):
+        buf = []
+        for x, ch in enumerate(line):
+            if ch == " ":
+                buf.append(" ")
+                continue
+            t = 0.7 * (x / width) + 0.3 * (y / height)
+            hue = (hue_start + (hue_end - hue_start) * t + offset) % 1.0
+            buf.append(rgb(hue, sat, val) + ch)
+        out.append(BOLD + "".join(buf) + RESET)
+    return "\n".join(out)
+
 def matrix_rain(loops=15):
     clear()
-    width = 60
+    width = max(20, min(term_width() - 1, 80))
     for _ in range(loops):
         line = "".join(random.choice("01SAKIL ") for _ in range(width))
         color = random.choice([GREEN, CYAN, DIM])
@@ -74,13 +135,12 @@ def matrix_rain(loops=15):
 def neon_title(name, number):
     d = design_for(number)
     art = big_text(name)
-    for _ in range(6):
+    for i in range(10):
         clear()
-        print("\n" * 2)
-        color = d["main"] if random.random() < 0.5 else d["accent"]
-        print(color + BOLD + art + RESET)
-        print((d["accent"] + f"{d['symbol']} SYSTEM ACTIVATED {d['symbol']}" + RESET).center(70))
-        time.sleep(0.15)
+        print()
+        print(gradient_art(art, d["hue"], d["hue"] + 0.45, offset=i * 0.05))
+        print((d["accent"] + f"{d['symbol']} SYSTEM ACTIVATED {d['symbol']}" + RESET).center(60))
+        time.sleep(0.12)
 
 def save_last(name, number):
     data = f"{name}\n{number}\n"
@@ -104,6 +164,17 @@ def load_last():
             continue
     return "SAKIL", 7
 
+def brand_title():
+    art = big_text("SAKIL")
+    plain = art.rstrip("\n").split("\n")
+    w = max((len(ln) for ln in plain), default=30)
+    w = min(w, max(12, term_width() - 2))
+    bar = "═" * w
+    print(rgb(0.52) + BOLD + bar + RESET)
+    print(gradient_art(art, 0.50, 0.92))
+    print(rgb(0.80) + BOLD + bar + RESET)
+    print(rgb(0.13) + BOLD + "⚡ SAKIL BANNER TOOL · TERMUX EDITION ⚡" + RESET)
+
 def show_banner(name, number, save=True):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     d = design_for(number)
@@ -112,13 +183,13 @@ def show_banner(name, number, save=True):
     border = d["border"] * 56
 
     clear()
-    print(d["main"] + BOLD + art + RESET)
+    print(gradient_art(art, d["hue"], d["hue"] + 0.45))
     print(d["accent"] + border + RESET)
     print(f" {d['accent']}▸ USER   :{RESET} {BOLD}{name.upper()}{RESET}")
     print(f" {d['accent']}▸ NUMBER :{RESET} {BOLD}{number}{RESET}  {d['symbol']} {DIM}Design #{number}/100{RESET}")
     print(f" {d['accent']}▸ DATE   :{RESET} {DIM}{now}{RESET}")
     print(d["accent"] + border + RESET)
-    print(d["accent"] + num_art + RESET)
+    print(gradient_art(num_art, d["hue"] + 0.45, d["hue"] + 0.9))
 
     if not save:
         return
@@ -145,7 +216,7 @@ def show_banner(name, number, save=True):
 
 def interactive():
     clear()
-    print(CYAN + BOLD + big_text("SAKIL") + RESET)
+    brand_title()
     print(YELLOW + "\n[ SAKIL BANNER TOOL ]" + RESET)
     name = input(CYAN + " Enter Your Name: " + RESET).strip()
     if not name:

@@ -5,7 +5,9 @@ Termux er jonno colorful animated ASCII banner generator.
 ## Features
 
 - Matrix rain animation
-- Neon glowing title — apnar deya name ta-i boro ASCII art hisebe asbe
+- Boro gradient ASCII title — screen width onujayi auto font (phone/desktop)
+- Neon rainbow animation — title er upor flowing gradient effect
+- Name din — `SAKIL` er jaigai apnar name tai boro art hisebe asbe
 - Number 1-100 — protiti number er jonno alada design (color, border, symbol)
 - Banner auto save hoy `/sdcard/SAKIL_Banners/` e
 - Termux open korlei banner automatically dekhabe (autostart)
