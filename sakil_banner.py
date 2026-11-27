@@ -25,12 +25,10 @@ BORDERS = ["═", "─", "━", "▬", "◆", "★", "✦", "❖", "⬢", "⌁"]
 SYMBOLS = ["⚡", "🔥", "💀", "👑", "🚀", "⭐", "🎯", "🌀", "💎", "🛡️"]
 
 FONTS = [
-    ("isometric1", None),
-    ("larry3d", None),
-    ("3-d", None),
-    ("doom", None),
-    ("big", "big"),
     ("ansi_shadow", "smshadow"),
+    ("big", "big"),
+    ("standard", "standard"),
+    ("small", "small"),
     ("small_slant", "smslant"),
 ]
 
